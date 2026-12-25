@@ -142,13 +142,82 @@ try {
     `pvp average frame ${pvp.step.averageFrameMs}ms > ${PERFORMANCE_BUDGETS.maxAverageFrameMs}ms`,
   )
 
+  const phones = await assertPhoneLayouts(browser, browserErrors)
+
   assert.deepEqual(browserErrors, [])
   console.log(
-    `browser smoke ok: workshop ${workshop.info.calls} calls/${workshop.info.visibleMeshes} meshes, range ${range.info.calls} calls/${range.info.visibleMeshes} meshes/${range.step.averageFrameMs.toFixed(2)}ms, pvp ${pvp.info.calls} calls/${pvp.info.visibleMeshes} meshes/${pvp.step.averageFrameMs.toFixed(2)}ms, geometries ${baselineGeometries}->${rebuilt.geometries}, finish delta ${(finishDelta * 100).toFixed(2)}%`,
+    `browser smoke ok: workshop ${workshop.info.calls} calls/${workshop.info.visibleMeshes} meshes, range ${range.info.calls} calls/${range.info.visibleMeshes} meshes/${range.step.averageFrameMs.toFixed(2)}ms, pvp ${pvp.info.calls} calls/${pvp.info.visibleMeshes} meshes/${pvp.step.averageFrameMs.toFixed(2)}ms, geometries ${baselineGeometries}->${rebuilt.geometries}, finish delta ${(finishDelta * 100).toFixed(2)}%, phone ${phones}`,
   )
 } finally {
   await browser?.close()
   server.kill()
+}
+
+// 폰(손가락) 화면: 탭·부품·회전 버튼이 화면 안에 손가락 크기로 있고, 안내 글과 버전 표시가 버튼을 가리지 않는가
+async function assertPhoneLayouts(browser, errors) {
+  const sizes = [[360, 596], [412, 760], [732, 340], [860, 400]]
+  for (const [width, height] of sizes) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    page.on('pageerror', (error) => errors.push(`phone ${width}x${height}: ${error.message}`))
+    await page.goto(url, { waitUntil: 'networkidle' })
+    await page.waitForFunction(() => Boolean(window.__blasterLab))
+    const seen = []
+    const openStation = async (index, station) => {
+      await page.locator('.station-tab').nth(index).tap()
+      await page.waitForFunction((id) => window.__blasterLab?.state().station === id, station)
+      seen.push(...(await page.evaluate(phoneProblems, station)))
+    }
+    seen.push(...(await page.evaluate(phoneProblems, 'workshop')))
+    await openStation(1, 'paint')
+    await openStation(2, 'range')
+    await openStation(4, 'collection')
+    assert.match(await page.locator('.coll-version').innerText(), /버전 \d+/, '폰 보관함에 버전 표시가 없음')
+    await openStation(3, 'pvp')
+    assert.deepEqual(seen, [], `폰 ${width}x${height} 화면 문제`)
+    await context.close()
+  }
+  return sizes.map((size) => size.join('x')).join('·')
+}
+
+function phoneProblems(station) {
+  const problems = []
+  const note = (what) => problems.push(`${station}: ${what}`)
+  const box = (el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return (el.matches('.range-hint') ? range : el).getBoundingClientRect()
+  }
+  const visible = (selector) => [...document.querySelectorAll(selector)].filter((el) => el.getClientRects().length > 0)
+  const tabs = visible('.station-tab, .undo-btn')
+  if (tabs.length !== 6) note(`위쪽 버튼 ${tabs.length}개`)
+  const tabRow = document.querySelector('.station-tabs').getBoundingClientRect()
+  for (const el of [...tabs, ...visible('.rotate-chip, .back-btn')]) {
+    const r = el.getBoundingClientRect()
+    const limit = el.matches('.station-tab') ? tabRow : { left: 0, right: innerWidth }
+    const name = el.textContent.trim() || el.className
+    if (r.left < limit.left - 1 || r.right > limit.right + 1 || r.top < 0 || r.bottom > innerHeight) note(`${name} 화면 밖`)
+    if (r.width < 40 || r.height < 40) note(`${name} 너무 작음 ${Math.round(r.width)}x${Math.round(r.height)}`)
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    if (!top || !el.contains(top)) note(`${name} 가려짐`)
+  }
+  // 부품 판은 위아래로만 넘긴다 — 옆으로는 화면 안에 다 들어와야 한다
+  for (const el of visible('.slot-tab, .part-card, .swatch, .coll-btns button, .backup-btn, .morph-slider')) {
+    const r = el.getBoundingClientRect()
+    if (r.left < 0 || r.right > innerWidth + 1) note(`${el.textContent.trim() || el.className} 옆이 잘림`)
+  }
+  if (visible('#build-badge').length > 0) note('버전 뱃지가 버튼 위에 떠 있음')
+  const hud = visible('.range-hint, .ammo-counter, .zoom-control, .hits-counter, .back-btn')
+  for (const [i, a] of hud.entries()) {
+    const p = box(a)
+    if (p.left < 0 || p.right > innerWidth) note(`${a.className} 옆이 잘림`)
+    for (const b of hud.slice(i + 1)) {
+      const q = box(b)
+      if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) note(`${a.className}·${b.className} 겹침`)
+    }
+  }
+  if (station === 'range' && hud.length !== 5) note(`쏘기 화면 표시 ${hud.length}개`)
+  return problems
 }
 
 async function assertRenderedCanvas(page) {

@@ -8,6 +8,7 @@
   --accent-2: #ff8a2b;
   --good: #4cd964;
   --radius: 16px;
+  --bar-h: 60px;
   --shadow: 0 6px 18px rgba(40, 70, 120, 0.14);
   font-family: 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
 }
@@ -32,7 +33,7 @@ body {
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 340px;
-  grid-template-rows: 60px 1fr;
+  grid-template-rows: var(--bar-h) 1fr;
   grid-template-areas:
     'bar bar'
     'canvas panel';
@@ -92,7 +93,7 @@ body {
   grid-area: bar;
 }
 .station-bar {
-  height: 60px;
+  height: var(--bar-h);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -605,7 +606,7 @@ body {
 /* ── PVP 팝 아레나 ── */
 .pvp-hud {
   position: absolute;
-  inset: 60px 0 0;
+  inset: var(--bar-h) 0 0;
   z-index: 5;
   color: var(--ink);
   pointer-events: none;
@@ -972,7 +973,7 @@ body {
 .hud-host,
 .range-hud {
   position: absolute;
-  inset: 60px 0 0 0;
+  inset: var(--bar-h) 0 0 0;
   /* 오버레이 자체는 클릭을 통과시켜 캔버스가 발사 입력을 받게 한다.
      상호작용 요소(버튼·배율·결과)만 개별적으로 pointer-events: auto. */
   pointer-events: none;
@@ -996,7 +997,7 @@ body {
 @media (max-width: 640px) {
   #app {
     grid-template-columns: 1fr;
-    grid-template-rows: 60px 42vh 1fr;
+    grid-template-rows: var(--bar-h) 42vh 1fr;
     grid-template-areas:
       'bar'
       'canvas'
@@ -1009,11 +1010,11 @@ body {
   /* 사격장: 3D 뷰가 화면을 꽉 채우게(제작 패널 행 0) */
   #app.range-mode {
     grid-template-columns: 1fr;
-    grid-template-rows: 60px 1fr 0;
+    grid-template-rows: var(--bar-h) 1fr 0;
   }
   #app.pvp-mode {
     grid-template-columns: 1fr;
-    grid-template-rows: 60px 1fr 0;
+    grid-template-rows: var(--bar-h) 1fr 0;
   }
   .station-bar {
     gap: 6px;
@@ -1022,14 +1023,23 @@ body {
   .station-tabs {
     gap: 4px;
   }
+  /* 탭 다섯 개가 한 줄에 다 보이게 — 그림 아래 이름 */
   .station-tab {
-    gap: 4px;
-    padding: 7px 10px 7px 8px;
-    font-size: 13px;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 46px;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 1.1;
+    white-space: nowrap;
   }
   .station-tab svg {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
   }
   .undo-btn {
     width: 40px;
@@ -1434,4 +1444,185 @@ body {
 .result-back {
   background: #eef2f7;
   color: var(--ink);
+}
+
+/* ── 손가락으로 하는 기기(폰·태블릿) — 마우스 화면에는 영향 없음 ── */
+.coll-version {
+  display: none;
+}
+@media (pointer: coarse) {
+  /* 탭 줄이 왼쪽 칸에만 놓여 그 폭만큼 오른쪽 부품 판을 화면 밖으로 밀어내던 것을 막는다 —
+     stationBar.ts 가 bar-host 클래스를 덮어써 자리 지정이 사라지므로 여기서 다시 준다 */
+  .station-bar {
+    grid-area: bar;
+    min-width: 0;
+  }
+  /* 버전 표시가 버튼 위에 뜨지 않게 — 폰에서는 보관함 맨 아래에 보인다 */
+  #build-badge {
+    display: none !important;
+  }
+  .coll-version {
+    display: block;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .rotate-chip {
+    height: 40px;
+  }
+  .back-btn,
+  .pvp-start,
+  .pvp-collection {
+    min-height: 44px;
+  }
+  .mag-chip {
+    height: 42px;
+  }
+  .morph-slider {
+    margin: 12px 0 8px;
+  }
+  .morph-slider::-webkit-slider-thumb {
+    width: 38px;
+    height: 38px;
+  }
+  .collection-card {
+    flex-wrap: wrap;
+  }
+  .coll-name {
+    min-height: 40px;
+    font-size: 16px; /* 16px 보다 작으면 아이폰이 화면을 확대한다 */
+  }
+  .coll-btns {
+    flex: 1 0 100%;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .coll-btns button {
+    flex: 1;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  /* 쏘기 안내 — 다트 칸·조준경 줄과 겹치지 않게 위쪽에 짧게 */
+  .range-hint {
+    top: 66px;
+    bottom: auto;
+    padding: 0 12px;
+  }
+  .range-hint-more {
+    display: none;
+  }
+}
+/* 세로로 든 폰 · 가로로 든 폰 공통: 부위 탭을 네 칸 두 줄로 줄여 부품이 더 보이게 */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 520px) {
+  .panel {
+    padding: 12px;
+    gap: 10px;
+  }
+  .slot-tabs {
+    gap: 6px;
+  }
+  .slot-tab {
+    flex: 1 1 22%;
+    padding: 0;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .part-card {
+    padding: 12px 4px;
+    font-size: 14px;
+  }
+}
+/* 가로로 든 폰: 왼쪽 3D · 오른쪽 부품 판 */
+@media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --bar-h: 52px;
+    --panel-w: clamp(300px, 44vw, 340px);
+  }
+  #app {
+    grid-template-columns: 1fr var(--panel-w);
+    grid-template-rows: var(--bar-h) 1fr;
+    grid-template-areas:
+      'bar bar'
+      'canvas panel';
+  }
+  #app.range-mode,
+  #app.pvp-mode {
+    grid-template-columns: 1fr 0;
+    grid-template-rows: var(--bar-h) 1fr;
+  }
+  .panel-host {
+    border-top: none;
+    border-left: 2px solid var(--panel-line);
+  }
+  .station-bar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .station-tab {
+    height: 42px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  @media (min-width: 641px) {
+    /* 탭은 줄이지 않고, 자리가 모자라면 이름 쪽이 줄어든다 */
+    .station-tabs {
+      flex-shrink: 0;
+      gap: 6px;
+    }
+    .station-tab {
+      padding: 0 12px 0 10px;
+    }
+  }
+  .rotate-control {
+    left: 8px;
+    bottom: 8px;
+  }
+  /* 연승 표시는 화면 가운데가 아니라 3D 화면 가운데 */
+  .streak-badge {
+    left: calc((100% - var(--panel-w)) / 2) !important;
+  }
+  .range-hint {
+    top: 25px;
+    padding: 0 150px;
+  }
+  .pvp-lobby {
+    inset: 8px;
+    padding: 12px 14px;
+    border-radius: 18px;
+  }
+  .pvp-lobby-header {
+    align-items: center;
+    flex-direction: row;
+    margin-bottom: 8px;
+  }
+  .pvp-eyebrow,
+  .pvp-intro {
+    display: none;
+  }
+  .pvp-title {
+    font-size: 20px;
+  }
+  .pvp-collection {
+    width: auto;
+  }
+  .pvp-loadout-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pvp-loadout-card {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .pvp-stat-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+  }
+  .pvp-stat-label {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .pvp-stat-row .starbar {
+    margin-left: -21px;
+    transform: scale(0.8);
+  }
 }

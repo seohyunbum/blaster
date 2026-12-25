@@ -50,6 +50,12 @@ export function createCollectionPanel(root: HTMLElement, cb: CollectionCallbacks
   list.className = 'collection-list'
   root.appendChild(list)
 
+  // 폰에서는 화면 구석의 버전 뱃지가 버튼을 가리므로, 같은 글자를 여기에 보인다 (CSS 가 폰에서만 켠다)
+  const version = document.createElement('div')
+  version.className = 'coll-version'
+  version.textContent = document.getElementById('build-badge')?.textContent ?? ''
+  root.appendChild(version)
+
   function starText(v: number): string {
     const full = Math.round(v / 2) // 1~10 → 0~5
     return '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full)

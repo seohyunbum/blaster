@@ -41,7 +41,8 @@ export function createRangeHud(root: HTMLElement, cb: RangeHudCallbacks) {
 
   const hint = document.createElement('div')
   hint.className = 'range-hint'
-  hint.textContent = '끌어서 조준 · 눌러서 발사 · 아래에서 레드도트나 배율을 골라 조준'
+  hint.innerHTML =
+    '끌어서 조준 · 눌러서 발사<span class="range-hint-more"> · 아래에서 레드도트나 배율을 골라 조준</span>'
   root.appendChild(hint)
 
   // 망원 스코프 오버레이 (4~15배 — 검은 원형 비네트)

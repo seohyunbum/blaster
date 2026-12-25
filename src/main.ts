@@ -278,6 +278,7 @@ function setStation(id: StationId): void {
   editOverlay.style.display = editMode ? '' : 'none'
 
   panelHost.style.display = editMode ? '' : 'none'
+  if (matchMedia('(pointer: coarse)').matches) panelHost.scrollTop = 0 // 폰: 새 화면은 맨 위부터
   hudHost.style.display = editMode ? 'none' : ''
   rangeHudRoot.style.display = stationDef.mode === 'range' ? '' : 'none'
 
